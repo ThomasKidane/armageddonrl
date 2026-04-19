@@ -1,0 +1,62 @@
+name: Build & Smoke Test
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:        # manual trigger from GitHub UI
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+    - name: Checkout (with submodules)
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Build Docker image
+      run: docker build -f Dockerfile.rl -t arma-rl .
+
+    - name: Start game container
+      run: |
+        docker run --rm -d --name arma-rl-ci --network=host arma-rl
+        echo "Container started"
+
+    - name: Wait for RL_PORT
+      id: port
+      run: |
+        PORT=""
+        for i in $(seq 1 60); do
+          PORT=$(docker logs arma-rl-ci 2>/dev/null | grep -oP 'RL_PORT=\K[0-9]+' || true)
+          if [ -n "$PORT" ]; then
+            break
+          fi
+          sleep 0.5
+        done
+        if [ -z "$PORT" ]; then
+          echo "::error::Timed out waiting for RL_PORT"
+          docker logs arma-rl-ci 2>&1 || true
+          exit 1
+        fi
+        echo "port=$PORT" >> "$GITHUB_OUTPUT"
+        echo "Game listening on port $PORT"
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Run smoke test
+      run: |
+        python -m bridge.client \
+          --host 127.0.0.1 \
+          --port ${{ steps.port.outputs.port }} \
+          --steps 200
+
+    - name: Cleanup
+      if: always()
+      run: docker rm -f arma-rl-ci 2>/dev/null || true
+

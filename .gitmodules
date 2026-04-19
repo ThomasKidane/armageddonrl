@@ -1,0 +1,3 @@
+[submodule "armagetron"]
+	path = armagetron
+	url = https://github.com/ArmagetronAd/armagetronad.git
