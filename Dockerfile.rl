@@ -84,3 +84,4 @@ EXPOSE 9900-9999
 
 ENTRYPOINT ["/usr/local/bin/arma-rl"]
 
+

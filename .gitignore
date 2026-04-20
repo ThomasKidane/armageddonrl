@@ -2,7 +2,3 @@ runs/
 __pycache__/
 *.pyc
 .mypy_cache/
-*.egg-info/
-dist/
-build/
-.env

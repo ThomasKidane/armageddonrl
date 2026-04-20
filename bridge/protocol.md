@@ -31,6 +31,7 @@ The first byte of the payload is always the **message type**.
 [1 byte : type = 0x01]
 [4 bytes: seed (uint32)]
 [1 byte : num_players (uint8, 2 for 1v1)]
+[1 byte : ai_iq (uint8, 0-100, opponent difficulty; optional, default 100)]
 ```
 
 Map selection is deferred to server config for now.

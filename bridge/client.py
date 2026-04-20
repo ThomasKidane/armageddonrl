@@ -47,6 +47,7 @@ class AgentObs:
     alive: bool = True
     reward: float = 0.0
     rays: List[float] = field(default_factory=list)
+    ray_types: List[int] = field(default_factory=list)  # 0=none, 1=rim, 2=enemy, 3=teammate, 4=self
     enemies: List[EnemyInfo] = field(default_factory=list)
 
 
@@ -114,6 +115,9 @@ def _parse_state(data: bytes) -> State:
         (num_rays,) = struct.unpack_from("<H", data, off); off += 2
         a.rays = list(struct.unpack_from(f"<{num_rays}f", data, off))
         off += num_rays * 4
+        # ray types: 1 byte per ray (0=none, 1=rim, 2=enemy, 3=teammate, 4=self)
+        a.ray_types = list(data[off:off + num_rays])
+        off += num_rays
 
         num_enemies = data[off]; off += 1
         for _ in range(num_enemies):
@@ -228,10 +232,17 @@ class ArmaEnv:
 
     # ── Gym-like interface ────────────────────────────────────────
 
-    def reset(self, seed: int = 0) -> State:
-        """Start a new episode. Returns the initial observation."""
+    def reset(self, seed: int = 0, ai_iq: int = 100) -> State:
+        """Start a new episode. Returns the initial observation.
+
+        Args:
+            seed: Random seed for the episode.
+            ai_iq: AI opponent difficulty, 0 (easiest) to 100 (hardest).
+        """
         assert self._conn is not None, "Not connected"
-        payload = struct.pack("<BIB", MSG_RESET, seed, self.num_players)
+        ai_iq_clamped = max(0, min(255, ai_iq))
+        payload = struct.pack("<BIBB", MSG_RESET, seed, self.num_players,
+                              ai_iq_clamped)
         self._conn.send_msg(payload)
 
         data = self._conn.recv_msg()

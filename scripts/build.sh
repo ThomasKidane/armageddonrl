@@ -11,3 +11,4 @@ echo "==> Building arma-rl Docker image..."
 docker build -f Dockerfile.rl -t arma-rl "$@" .
 echo "==> Done. Run with:  docker run --rm --network=host arma-rl"
 
+

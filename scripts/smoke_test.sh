@@ -45,3 +45,4 @@ python3 -m bridge.client --host 127.0.0.1 --port "$PORT" --steps 200
 
 echo "==> Smoke test PASSED!"
 
+
